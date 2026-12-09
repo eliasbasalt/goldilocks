@@ -32,6 +32,8 @@ assert_eq!(r, [4, 13, 22, 15, 0, 0, 0, 0].map(Fp::new));
 
 `Fp::sqrt` returns a square root or `None` for a non-square, using Tonelli-Shanks. The 2^32 factor in p - 1 means the main loop can run up to 32 rounds, so the worst case is around two thousand multiplications, roughly 20 inversions.
 
+`coset_ntt(&mut a, shift)` evaluates on the coset `shift * <w>` instead of the subgroup itself, and `coset_intt` undoes it. That's the low-degree extension step in a STARK prover, where the evaluation domain has to avoid the trace domain. The generator, 7, is the usual shift.
+
 `cargo test` runs everything.
 
 MIT licensed.

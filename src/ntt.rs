@@ -16,6 +16,28 @@ pub fn intt(a: &mut [Fp]) {
     }
 }
 
+/// Forward NTT over the coset `shift * <w>`: evaluates the polynomial at `shift * w^i`.
+/// Provers use this for low-degree extension, where the evaluation domain must not meet the
+/// trace domain. `shift` is usually the field generator, 7.
+pub fn coset_ntt(a: &mut [Fp], shift: Fp) {
+    scale_by_powers(a, shift);
+    ntt(a);
+}
+
+/// Inverse of [`coset_ntt`]. Panics if `shift` is zero.
+pub fn coset_intt(a: &mut [Fp], shift: Fp) {
+    intt(a);
+    scale_by_powers(a, shift.inverse().expect("coset shift must be non-zero"));
+}
+
+fn scale_by_powers(a: &mut [Fp], shift: Fp) {
+    let mut s = Fp::ONE;
+    for x in a.iter_mut() {
+        *x *= s;
+        s *= shift;
+    }
+}
+
 fn log2(n: usize) -> u32 {
     assert!(n.is_power_of_two(), "NTT length {n} is not a power of two");
     n.trailing_zeros()
@@ -106,6 +128,26 @@ mod tests {
         let mut c: Vec<Fp> = a.iter().zip(&b).map(|(x, y)| *x * *y).collect();
         intt(&mut c);
         assert_eq!(c, [4, 13, 22, 15, 0, 0, 0, 0].map(Fp::new));
+    }
+
+    #[test]
+    fn coset_ntt_evaluates_on_the_shifted_domain() {
+        let shift = Fp::new(7);
+        for n in [1, 2, 8, 32] {
+            let coeffs = sample(n);
+            let w = Fp::root_of_unity(n.trailing_zeros());
+            let expected: Vec<Fp> = (0..n)
+                .map(|i| {
+                    let x = shift * w.pow(i as u64);
+                    coeffs.iter().rev().fold(Fp::ZERO, |acc, &c| acc * x + c)
+                })
+                .collect();
+            let mut a = coeffs.clone();
+            coset_ntt(&mut a, shift);
+            assert_eq!(a, expected, "n = {n}");
+            coset_intt(&mut a, shift);
+            assert_eq!(a, coeffs, "n = {n}");
+        }
     }
 
     #[test]

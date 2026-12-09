@@ -28,6 +28,8 @@ assert_eq!(r, [4, 13, 22, 15, 0, 0, 0, 0].map(Fp::new));
 
 `/` and `/=` multiply by the inverse and panic on division by zero, the same as integer division. Use `inverse()` when zero is a value you expect and want to handle.
 
+`Fp` also converts from `u128`, reduced mod p, which lets you add up many `u64` products and reduce once. It converts from `i64` too, where negative values become their additive inverse.
+
 `cargo test` runs everything.
 
 MIT licensed.

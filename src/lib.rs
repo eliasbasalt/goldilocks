@@ -213,6 +213,21 @@ impl From<u64> for Fp {
     }
 }
 
+/// Reduces any 128-bit value, such as a sum of `u64` products accumulated without reducing.
+impl From<u128> for Fp {
+    fn from(x: u128) -> Fp {
+        Fp(reduce128(x))
+    }
+}
+
+/// Negative values map to their additive inverse, so `Fp::from(-1i64) == -Fp::ONE`.
+impl From<i64> for Fp {
+    fn from(x: i64) -> Fp {
+        let magnitude = Fp::new(x.unsigned_abs());
+        if x < 0 { -magnitude } else { magnitude }
+    }
+}
+
 impl fmt::Debug for Fp {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "Fp({})", self.0)
@@ -296,6 +311,20 @@ mod tests {
     #[should_panic(expected = "division by zero")]
     fn division_by_zero_panics() {
         let _ = Fp::ONE / Fp::ZERO;
+    }
+
+    #[test]
+    fn from_u128_and_i64_match_reference() {
+        let p = P as u128;
+        for w in values(100).windows(2) {
+            let x = (w[0] as u128) << 64 | w[1] as u128;
+            assert_eq!(Fp::from(x).value() as u128, x % p, "x = {x:#x}");
+        }
+        assert_eq!(Fp::from(u128::MAX).value() as u128, u128::MAX % p);
+        assert_eq!(Fp::from(-1i64), -Fp::ONE);
+        assert_eq!(Fp::from(i64::MIN), -Fp::new(1 << 63));
+        assert_eq!(Fp::from(i64::MAX), Fp::new(i64::MAX as u64));
+        assert_eq!(Fp::from(-5i64) + Fp::from(5i64), Fp::ZERO);
     }
 
     #[test]

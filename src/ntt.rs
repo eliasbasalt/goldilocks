@@ -34,18 +34,25 @@ fn transform(a: &mut [Fp], w: Fp) {
         }
     }
 
+    // w^0 .. w^(n/2 - 1), computed once. The stage with blocks of length `len` uses every
+    // (n / len)-th entry, so no stage recomputes its twiddles per block.
+    let mut twiddles = Vec::with_capacity(n / 2);
+    let mut wk = Fp::ONE;
+    for _ in 0..n / 2 {
+        twiddles.push(wk);
+        wk *= w;
+    }
+
     let mut len = 2;
     while len <= n {
-        let w_len = w.pow((n / len) as u64);
         let half = len / 2;
+        let stride = n / len;
         for start in (0..n).step_by(len) {
-            let mut wk = Fp::ONE;
-            for j in start..start + half {
-                let u = a[j];
-                let v = a[j + half] * wk;
-                a[j] = u + v;
-                a[j + half] = u - v;
-                wk *= w_len;
+            for k in 0..half {
+                let u = a[start + k];
+                let v = a[start + k + half] * twiddles[k * stride];
+                a[start + k] = u + v;
+                a[start + k + half] = u - v;
             }
         }
         len *= 2;

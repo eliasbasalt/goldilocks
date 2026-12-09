@@ -68,6 +68,23 @@ impl Fp {
         }
     }
 
+    /// Inverts every element with one field inversion and 3(n - 1) multiplications
+    /// (Montgomery's trick). `None` if any element is zero.
+    pub fn batch_inverse(xs: &[Fp]) -> Option<Vec<Fp>> {
+        let mut prefix = Vec::with_capacity(xs.len());
+        let mut acc = Fp::ONE;
+        for &x in xs {
+            prefix.push(acc);
+            acc *= x;
+        }
+        let mut inv = acc.inverse()?;
+        for (x, p) in xs.iter().zip(prefix.iter_mut()).rev() {
+            *p *= inv;
+            inv *= *x;
+        }
+        Some(prefix)
+    }
+
     /// A primitive 2^log_n-th root of unity.
     ///
     /// Panics if `log_n > TWO_ADICITY`.
@@ -216,6 +233,19 @@ mod tests {
                 assert_eq!(a * inv, Fp::ONE);
             }
         }
+    }
+
+    #[test]
+    fn batch_inverse_matches_single() {
+        let xs: Vec<Fp> = values(200).into_iter().map(Fp::new).filter(|x| !x.is_zero()).collect();
+        let expected: Vec<Fp> = xs.iter().map(|x| x.inverse().unwrap()).collect();
+        assert_eq!(Fp::batch_inverse(&xs), Some(expected));
+        assert_eq!(Fp::batch_inverse(&[]), Some(vec![]));
+    }
+
+    #[test]
+    fn batch_inverse_rejects_zero() {
+        assert_eq!(Fp::batch_inverse(&[Fp::new(3), Fp::ZERO, Fp::new(5)]), None);
     }
 
     #[test]

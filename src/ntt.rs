@@ -1,0 +1,109 @@
+use crate::Fp;
+
+/// In-place forward NTT: evaluates the polynomial with coefficients `a` at the powers of a
+/// primitive n-th root of unity. `a.len()` must be a power of two.
+pub fn ntt(a: &mut [Fp]) {
+    transform(a, Fp::root_of_unity(log2(a.len())));
+}
+
+/// Inverse of [`ntt`].
+pub fn intt(a: &mut [Fp]) {
+    let w_inv = Fp::root_of_unity(log2(a.len())).inverse().unwrap();
+    transform(a, w_inv);
+    let n_inv = Fp::new(a.len() as u64).inverse().unwrap();
+    for x in a.iter_mut() {
+        *x *= n_inv;
+    }
+}
+
+fn log2(n: usize) -> u32 {
+    assert!(n.is_power_of_two(), "NTT length {n} is not a power of two");
+    n.trailing_zeros()
+}
+
+fn transform(a: &mut [Fp], w: Fp) {
+    let n = a.len();
+    if n == 1 {
+        return;
+    }
+    let bits = n.trailing_zeros();
+    for i in 0..n {
+        let j = i.reverse_bits() >> (usize::BITS - bits);
+        if i < j {
+            a.swap(i, j);
+        }
+    }
+
+    let mut len = 2;
+    while len <= n {
+        let w_len = w.pow((n / len) as u64);
+        let half = len / 2;
+        for start in (0..n).step_by(len) {
+            let mut wk = Fp::ONE;
+            for j in start..start + half {
+                let u = a[j];
+                let v = a[j + half] * wk;
+                a[j] = u + v;
+                a[j + half] = u - v;
+                wk *= w_len;
+            }
+        }
+        len *= 2;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn naive_dft(coeffs: &[Fp]) -> Vec<Fp> {
+        let w = Fp::root_of_unity(coeffs.len().trailing_zeros());
+        (0..coeffs.len())
+            .map(|i| {
+                let x = w.pow(i as u64);
+                coeffs.iter().rev().fold(Fp::ZERO, |acc, &c| acc * x + c)
+            })
+            .collect()
+    }
+
+    fn sample(n: usize) -> Vec<Fp> {
+        (0..n as u64).map(|i| Fp::new(i * i * 31 + 7)).collect()
+    }
+
+    #[test]
+    fn matches_naive_dft() {
+        for n in [1, 2, 4, 8, 32] {
+            let coeffs = sample(n);
+            let mut fast = coeffs.clone();
+            ntt(&mut fast);
+            assert_eq!(fast, naive_dft(&coeffs), "n = {n}");
+        }
+    }
+
+    #[test]
+    fn round_trip() {
+        let coeffs = sample(1 << 10);
+        let mut a = coeffs.clone();
+        ntt(&mut a);
+        intt(&mut a);
+        assert_eq!(a, coeffs);
+    }
+
+    #[test]
+    fn polynomial_multiplication() {
+        // (1 + 2x + 3x^2)(4 + 5x) = 4 + 13x + 22x^2 + 15x^3
+        let mut a = [1, 2, 3, 0, 0, 0, 0, 0].map(Fp::new);
+        let mut b = [4, 5, 0, 0, 0, 0, 0, 0].map(Fp::new);
+        ntt(&mut a);
+        ntt(&mut b);
+        let mut c: Vec<Fp> = a.iter().zip(&b).map(|(x, y)| *x * *y).collect();
+        intt(&mut c);
+        assert_eq!(c, [4, 13, 22, 15, 0, 0, 0, 0].map(Fp::new));
+    }
+
+    #[test]
+    #[should_panic(expected = "not a power of two")]
+    fn rejects_odd_lengths() {
+        ntt(&mut sample(6));
+    }
+}

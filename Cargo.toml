@@ -1,0 +1,8 @@
+[package]
+name = "goldilocks"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Goldilocks field arithmetic and a radix-2 NTT"
+
+[dependencies]

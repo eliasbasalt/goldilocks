@@ -1,0 +1,231 @@
+//! Arithmetic over the Goldilocks prime field, p = 2^64 - 2^32 + 1, plus a radix-2 NTT.
+//!
+//! Elements are always kept in canonical form (< p), so `==` and `Hash` work on the raw value.
+
+use std::fmt;
+use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
+
+mod ntt;
+pub use ntt::{intt, ntt};
+
+pub const P: u64 = 0xffff_ffff_0000_0001;
+
+/// 2^64 mod p, which is also 2^32 - 1.
+const EPSILON: u64 = 0xffff_ffff;
+
+/// 7 generates the multiplicative group, whose order p - 1 = 2^32 * 3 * 5 * 17 * 257 * 65537.
+const GENERATOR: u64 = 7;
+
+pub const TWO_ADICITY: u32 = 32;
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default, PartialOrd, Ord)]
+pub struct Fp(u64);
+
+impl Fp {
+    pub const ZERO: Fp = Fp(0);
+    pub const ONE: Fp = Fp(1);
+
+    pub const fn new(x: u64) -> Fp {
+        Fp(if x >= P { x - P } else { x })
+    }
+
+    pub const fn value(self) -> u64 {
+        self.0
+    }
+
+    pub fn is_zero(self) -> bool {
+        self.0 == 0
+    }
+
+    pub fn square(self) -> Fp {
+        self * self
+    }
+
+    pub fn pow(self, mut exp: u64) -> Fp {
+        let mut base = self;
+        let mut acc = Fp::ONE;
+        while exp > 0 {
+            if exp & 1 == 1 {
+                acc *= base;
+            }
+            base = base.square();
+            exp >>= 1;
+        }
+        acc
+    }
+
+    /// Fermat inversion. `None` for zero.
+    pub fn inverse(self) -> Option<Fp> {
+        if self.is_zero() {
+            None
+        } else {
+            Some(self.pow(P - 2))
+        }
+    }
+
+    /// A primitive 2^log_n-th root of unity.
+    ///
+    /// Panics if `log_n > TWO_ADICITY`.
+    pub fn root_of_unity(log_n: u32) -> Fp {
+        assert!(log_n <= TWO_ADICITY, "Goldilocks has no subgroup of order 2^{log_n}");
+        Fp(GENERATOR).pow((P - 1) >> log_n)
+    }
+}
+
+/// Reduce a 128-bit product mod p using 2^64 = 2^32 - 1 and 2^96 = -1 (mod p).
+fn reduce128(x: u128) -> u64 {
+    let lo = x as u64;
+    let hi = (x >> 64) as u64;
+    let hi_hi = hi >> 32;
+    let hi_lo = hi & EPSILON;
+
+    let (mut t0, borrow) = lo.overflowing_sub(hi_hi);
+    if borrow {
+        t0 = t0.wrapping_sub(EPSILON);
+    }
+    let t1 = hi_lo * EPSILON;
+    let (mut res, carry) = t0.overflowing_add(t1);
+    if carry {
+        res = res.wrapping_add(EPSILON);
+    }
+    if res >= P { res - P } else { res }
+}
+
+impl Add for Fp {
+    type Output = Fp;
+    fn add(self, rhs: Fp) -> Fp {
+        let (mut sum, carry) = self.0.overflowing_add(rhs.0);
+        if carry {
+            sum += EPSILON;
+        }
+        Fp::new(sum)
+    }
+}
+
+impl Sub for Fp {
+    type Output = Fp;
+    fn sub(self, rhs: Fp) -> Fp {
+        if self.0 >= rhs.0 {
+            Fp(self.0 - rhs.0)
+        } else {
+            Fp(self.0.wrapping_sub(rhs.0).wrapping_add(P))
+        }
+    }
+}
+
+impl Mul for Fp {
+    type Output = Fp;
+    fn mul(self, rhs: Fp) -> Fp {
+        Fp(reduce128(self.0 as u128 * rhs.0 as u128))
+    }
+}
+
+impl Neg for Fp {
+    type Output = Fp;
+    fn neg(self) -> Fp {
+        Fp::ZERO - self
+    }
+}
+
+impl AddAssign for Fp {
+    fn add_assign(&mut self, rhs: Fp) {
+        *self = *self + rhs;
+    }
+}
+
+impl SubAssign for Fp {
+    fn sub_assign(&mut self, rhs: Fp) {
+        *self = *self - rhs;
+    }
+}
+
+impl MulAssign for Fp {
+    fn mul_assign(&mut self, rhs: Fp) {
+        *self = *self * rhs;
+    }
+}
+
+impl From<u64> for Fp {
+    fn from(x: u64) -> Fp {
+        Fp::new(x)
+    }
+}
+
+impl fmt::Debug for Fp {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Fp({})", self.0)
+    }
+}
+
+impl fmt::Display for Fp {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // xorshift, so the tests don't need a rand dependency
+    fn values(n: usize) -> Vec<u64> {
+        let mut s = 0x9e37_79b9_7f4a_7c15u64;
+        let mut out = vec![0, 1, P - 1, P - 2, EPSILON, EPSILON + 1, u64::MAX];
+        while out.len() < n {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            out.push(s);
+        }
+        out
+    }
+
+    #[test]
+    fn matches_u128_reference() {
+        let p = P as u128;
+        let xs = values(500);
+        for w in xs.windows(2) {
+            let (a, b) = (w[0], w[1]);
+            let (fa, fb) = (Fp::new(a), Fp::new(b));
+            let (ra, rb) = (a as u128 % p, b as u128 % p);
+            assert_eq!((fa + fb).value() as u128, (ra + rb) % p);
+            assert_eq!((fa - fb).value() as u128, (ra + p - rb) % p);
+            assert_eq!((fa * fb).value() as u128, ra * rb % p);
+        }
+    }
+
+    #[test]
+    fn reduce128_handles_the_extremes() {
+        let p = P as u128;
+        for x in [u128::MAX, u128::MAX - 1, 1u128 << 96, (1u128 << 96) - 1, p * p, p * (p - 1)] {
+            assert_eq!(reduce128(x) as u128, x % p, "x = {x:#x}");
+        }
+    }
+
+    #[test]
+    fn inverse() {
+        assert_eq!(Fp::ZERO.inverse(), None);
+        for x in values(200) {
+            let a = Fp::new(x);
+            if let Some(inv) = a.inverse() {
+                assert_eq!(a * inv, Fp::ONE);
+            }
+        }
+    }
+
+    #[test]
+    fn root_of_unity_has_exact_order() {
+        for log_n in [1, 2, 8, 16, TWO_ADICITY] {
+            let w = Fp::root_of_unity(log_n);
+            assert_eq!(w.pow(1 << log_n), Fp::ONE);
+            assert_ne!(w.pow(1 << (log_n - 1)), Fp::ONE);
+        }
+        assert_eq!(Fp::root_of_unity(1), -Fp::ONE);
+    }
+
+    #[test]
+    #[should_panic]
+    fn no_root_beyond_two_adicity() {
+        Fp::root_of_unity(TWO_ADICITY + 1);
+    }
+}

@@ -8,7 +8,7 @@
 
 use std::time::Instant;
 
-use goldilocks::{Fp, coset_ntt, intt};
+use goldilocks::{Fp, coset_ntt, evaluate, intt};
 
 const LOG_ROWS: u32 = 16;
 const BLOWUP: usize = 8;
@@ -34,7 +34,7 @@ fn main() {
     let w = Fp::root_of_unity(LOG_ROWS + BLOWUP.trailing_zeros());
     for i in [0, 1, 12_345, rows * BLOWUP - 1] {
         let x = shift * w.pow(i as u64);
-        let direct = coeffs.iter().rev().fold(Fp::ZERO, |acc, &c| acc * x + c);
+        let direct = evaluate(&coeffs, x);
         assert_eq!(lde[i], direct, "point {i}");
     }
 

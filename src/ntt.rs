@@ -38,6 +38,13 @@ fn scale_by_powers(a: &mut [Fp], shift: Fp) {
     }
 }
 
+/// Evaluates the polynomial with coefficients `coeffs` (lowest degree first) at `x`, by Horner's
+/// rule: n - 1 multiplications and additions. The single-point counterpart of [`ntt`], for
+/// spot checks and for points outside a subgroup.
+pub fn evaluate(coeffs: &[Fp], x: Fp) -> Fp {
+    coeffs.iter().rev().fold(Fp::ZERO, |acc, &c| acc * x + c)
+}
+
 fn log2(n: usize) -> u32 {
     assert!(n.is_power_of_two(), "NTT length {n} is not a power of two");
     n.trailing_zeros()
@@ -90,7 +97,7 @@ mod tests {
         (0..coeffs.len())
             .map(|i| {
                 let x = w.pow(i as u64);
-                coeffs.iter().rev().fold(Fp::ZERO, |acc, &c| acc * x + c)
+                evaluate(coeffs, x)
             })
             .collect()
     }
@@ -139,7 +146,7 @@ mod tests {
             let expected: Vec<Fp> = (0..n)
                 .map(|i| {
                     let x = shift * w.pow(i as u64);
-                    coeffs.iter().rev().fold(Fp::ZERO, |acc, &c| acc * x + c)
+                    evaluate(&coeffs, x)
                 })
                 .collect();
             let mut a = coeffs.clone();
@@ -148,6 +155,15 @@ mod tests {
             coset_intt(&mut a, shift);
             assert_eq!(a, coeffs, "n = {n}");
         }
+    }
+
+    #[test]
+    fn evaluate_matches_known_values() {
+        let p = [1, 2, 3].map(Fp::new);
+        assert_eq!(evaluate(&p, Fp::ZERO), Fp::ONE);
+        assert_eq!(evaluate(&p, Fp::new(2)), Fp::new(17));
+        assert_eq!(evaluate(&p, -Fp::ONE), Fp::new(2));
+        assert_eq!(evaluate(&[], Fp::new(5)), Fp::ZERO);
     }
 
     #[test]

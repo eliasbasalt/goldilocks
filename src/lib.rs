@@ -12,7 +12,7 @@ use std::iter::{Product, Sum};
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 mod ntt;
-pub use ntt::{coset_intt, coset_ntt, intt, ntt};
+pub use ntt::{coset_intt, coset_ntt, evaluate, intt, ntt};
 
 pub const P: u64 = 0xffff_ffff_0000_0001;
 

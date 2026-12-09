@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `evaluate(&coeffs, x)`, single-point polynomial evaluation by Horner's rule.
+
 ## 0.2.0
 
 ### Added

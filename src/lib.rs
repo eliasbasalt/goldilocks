@@ -9,7 +9,7 @@ struct ReadmeDoctests;
 
 use std::fmt;
 use std::iter::{Product, Sum};
-use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
+use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 mod ntt;
 pub use ntt::{intt, ntt};
@@ -143,6 +143,15 @@ impl Mul for Fp {
     }
 }
 
+/// Panics on division by zero, like integer division.
+impl Div for Fp {
+    type Output = Fp;
+    #[allow(clippy::suspicious_arithmetic_impl)]
+    fn div(self, rhs: Fp) -> Fp {
+        self * rhs.inverse().expect("division by zero in Fp")
+    }
+}
+
 impl Neg for Fp {
     type Output = Fp;
     fn neg(self) -> Fp {
@@ -159,6 +168,12 @@ impl AddAssign for Fp {
 impl SubAssign for Fp {
     fn sub_assign(&mut self, rhs: Fp) {
         *self = *self - rhs;
+    }
+}
+
+impl DivAssign for Fp {
+    fn div_assign(&mut self, rhs: Fp) {
+        *self = *self / rhs;
     }
 }
 
@@ -260,6 +275,27 @@ mod tests {
         assert_eq!(xs.iter().filter(|x| !x.is_zero()).product::<Fp>().value() as u128, product);
         assert_eq!(std::iter::empty::<Fp>().sum::<Fp>(), Fp::ZERO);
         assert_eq!(std::iter::empty::<Fp>().product::<Fp>(), Fp::ONE);
+    }
+
+    #[test]
+    fn division_undoes_multiplication() {
+        let xs = values(100);
+        for w in xs.windows(2) {
+            let (a, b) = (Fp::new(w[0]), Fp::new(w[1]));
+            if b.is_zero() {
+                continue;
+            }
+            assert_eq!(a * b / b, a);
+            let mut c = a * b;
+            c /= b;
+            assert_eq!(c, a);
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "division by zero")]
+    fn division_by_zero_panics() {
+        let _ = Fp::ONE / Fp::ZERO;
     }
 
     #[test]

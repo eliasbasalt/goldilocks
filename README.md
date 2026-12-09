@@ -26,6 +26,8 @@ assert_eq!(r, [4, 13, 22, 15, 0, 0, 0, 0].map(Fp::new));
 
 `Fp` implements `Sum` and `Product` over owned and borrowed iterators, so an inner product is `a.iter().zip(&b).map(|(x, y)| *x * *y).sum::<Fp>()`.
 
+`/` and `/=` multiply by the inverse and panic on division by zero, the same as integer division. Use `inverse()` when zero is a value you expect and want to handle.
+
 `cargo test` runs everything.
 
 MIT licensed.

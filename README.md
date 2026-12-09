@@ -36,4 +36,36 @@ assert_eq!(r, [4, 13, 22, 15, 0, 0, 0, 0].map(Fp::new));
 
 `cargo test` runs everything.
 
+## Install
+
+Nothing is published yet, so depend on the repo:
+
+```toml
+[dependencies]
+goldilocks = { git = "https://github.com/eliasbasalt/goldilocks" }
+```
+
+## API
+
+`Fp` is a `Copy` wrapper around a `u64` that is always below p.
+
+- `Fp::new(x)` reduces any `u64`, and `From<u64>` does the same. `value()` gives the canonical `u64` back.
+- `+`, `-`, `*`, unary `-` and their `*Assign` forms. There is no `/`; multiply by `inverse()`.
+- `square()`, `pow(exp)`, and `inverse()`, which returns `None` for zero.
+- `Fp::root_of_unity(log_n)` is a primitive 2^log_n-th root of unity, built from the generator 7. It panics above `TWO_ADICITY` (32).
+- `ntt(&mut a)` and `intt(&mut a)` transform in place, with input and output both in natural order. The length must be a power of two, up to 2^32. Anything else panics.
+- `P` and `TWO_ADICITY` are exported as constants.
+
+## How the reduction works
+
+A product of two field elements is a 128-bit number `hi * 2^64 + lo`. Split `hi` into its top and bottom 32 bits. Since 2^64 is 2^32 - 1 mod p and 2^96 is -1 mod p, the product is `lo - hi_hi + hi_lo * (2^32 - 1)` mod p. That's one subtraction, one 32 by 32 bit multiply and one addition, each with a single carry or borrow fix. A final conditional subtraction keeps the result canonical, which is why `==` and `Hash` can compare the raw value.
+
+The NTT is iterative radix-2 Cooley-Tukey: a bit-reversal permutation, then log2(n) butterfly passes. `intt` runs the same transform with the inverse root and scales by 1/n.
+
+## Limits
+
+- Not constant-time. Addition, subtraction and reduction branch on carries, so don't use it where timing leaks matter.
+- Scalar code only: no SIMD, no Montgomery form, no threads.
+- The NTT needs a power-of-two length. There is no mixed-radix or coset variant yet.
+
 MIT licensed.

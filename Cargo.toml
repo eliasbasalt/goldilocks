@@ -1,8 +1,13 @@
 [package]
 name = "goldilocks"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
+rust-version = "1.85"
 license = "MIT"
-description = "Goldilocks field arithmetic and a radix-2 NTT"
+description = "Goldilocks field arithmetic, NTTs and coset NTTs for STARK provers, with no dependencies"
+repository = "https://github.com/eliasbasalt/goldilocks"
+readme = "README.md"
+keywords = ["goldilocks", "finite-field", "ntt", "stark", "zero-knowledge"]
+categories = ["cryptography", "mathematics"]
 
 [dependencies]

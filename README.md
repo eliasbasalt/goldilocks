@@ -1,5 +1,7 @@
 # goldilocks
 
+[![ci](https://github.com/eliasbasalt/goldilocks/actions/workflows/ci.yml/badge.svg)](https://github.com/eliasbasalt/goldilocks/actions/workflows/ci.yml)
+
 Arithmetic over the Goldilocks field (p = 2^64 - 2^32 + 1) and a radix-2 NTT, with no dependencies.
 
 Goldilocks is the field behind Plonky2 and a few other STARK provers. Its shape makes reduction cheap: 2^64 is 2^32 - 1 mod p, so a 128-bit product reduces with a couple of subtractions instead of a division. It also has a multiplicative subgroup of order 2^32, which is what makes NTTs up to that size possible.

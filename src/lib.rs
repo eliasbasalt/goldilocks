@@ -39,6 +39,23 @@ impl Fp {
         self.0
     }
 
+    /// `None` for `x >= p`. Use this rather than [`Fp::new`] when reading values from outside:
+    /// `new` reduces silently, so `x` and `x + p` would both decode to the same element.
+    pub const fn from_canonical(x: u64) -> Option<Fp> {
+        if x < P { Some(Fp(x)) } else { None }
+    }
+
+    /// The canonical value as 8 little-endian bytes.
+    pub const fn to_le_bytes(self) -> [u8; 8] {
+        self.0.to_le_bytes()
+    }
+
+    /// Inverse of [`Fp::to_le_bytes`]. `None` if the bytes encode a value `>= p`, so every
+    /// element has exactly one encoding.
+    pub const fn from_le_bytes(bytes: [u8; 8]) -> Option<Fp> {
+        Fp::from_canonical(u64::from_le_bytes(bytes))
+    }
+
     pub fn is_zero(self) -> bool {
         self.0 == 0
     }
@@ -373,6 +390,19 @@ mod tests {
         assert_eq!(Fp::new(GENERATOR).sqrt(), None);
         assert_eq!((Fp::new(GENERATOR) * Fp::new(4)).sqrt(), None);
         assert_eq!((-Fp::ONE).sqrt().map(Fp::square), Some(-Fp::ONE));
+    }
+
+    #[test]
+    fn canonical_encoding_round_trips_and_rejects_aliases() {
+        for x in values(200) {
+            let a = Fp::new(x);
+            assert_eq!(Fp::from_le_bytes(a.to_le_bytes()), Some(a));
+        }
+        assert_eq!(Fp::from_canonical(P - 1), Some(-Fp::ONE));
+        assert_eq!(Fp::from_canonical(P), None);
+        assert_eq!(Fp::from_canonical(u64::MAX), None);
+        assert_eq!(Fp::from_le_bytes((P + 5).to_le_bytes()), None);
+        assert_eq!(Fp::new(P + 5), Fp::new(5));
     }
 
     #[test]

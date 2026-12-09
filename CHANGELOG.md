@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Fp::from_canonical`, `Fp::to_le_bytes` and `Fp::from_le_bytes`. Decoding rejects values at or above p, so untrusted input can't alias another element.
+
 ## 0.2.0
 
 ### Added

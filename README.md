@@ -63,6 +63,8 @@ All of it lives on one type, `Fp`, a `Copy` wrapper around a `u64` that is alway
 | `From<u128>` | Reduce a 128-bit value, so a sum of many `u64` products can be reduced once at the end. |
 | `From<i64>` | Negative values map to their additive inverse: `Fp::from(-1i64) == -Fp::ONE`. |
 | `value()` | The canonical `u64`. |
+| `Fp::from_canonical(x)` | `None` for `x >= p`. Use it for untrusted input, where `Fp::new` would silently reduce. |
+| `to_le_bytes()`, `Fp::from_le_bytes(b)` | 8-byte little-endian encoding. Decoding rejects values `>= p`, so each element has exactly one encoding. |
 | `+ - * /`, unary `-`, `+= -= *= /=` | Field operations. Division panics on zero, the same as integer division. |
 | `Sum`, `Product` | Over owned and borrowed iterators: `a.iter().zip(&b).map(\|(x, y)\| *x * *y).sum::<Fp>()`. |
 | `square()`, `pow(e)` | Squaring and square-and-multiply exponentiation. |

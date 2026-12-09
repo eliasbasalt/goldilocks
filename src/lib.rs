@@ -2,6 +2,11 @@
 //!
 //! Elements are always kept in canonical form (< p), so `==` and `Hash` work on the raw value.
 
+// Runs the README's code blocks as doctests, so the example there can't drift from the API.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
+
 use std::fmt;
 use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 

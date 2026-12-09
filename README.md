@@ -30,6 +30,8 @@ assert_eq!(r, [4, 13, 22, 15, 0, 0, 0, 0].map(Fp::new));
 
 `Fp` also converts from `u128`, reduced mod p, which lets you add up many `u64` products and reduce once. It converts from `i64` too, where negative values become their additive inverse.
 
+`Fp::sqrt` returns a square root or `None` for a non-square, using Tonelli-Shanks. The 2^32 factor in p - 1 means the main loop can run up to 32 rounds, so the worst case is around two thousand multiplications, roughly 20 inversions.
+
 `cargo test` runs everything.
 
 MIT licensed.

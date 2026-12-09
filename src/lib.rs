@@ -86,6 +86,37 @@ impl Fp {
         Some(prefix)
     }
 
+    /// A square root, or `None` if `self` is not a square. Tonelli-Shanks over
+    /// p - 1 = 2^32 * (2^32 - 1), using the generator 7 as the non-residue. Which of the two
+    /// roots comes back is unspecified.
+    pub fn sqrt(self) -> Option<Fp> {
+        if self.is_zero() {
+            return Some(Fp::ZERO);
+        }
+        if self.pow((P - 1) / 2) != Fp::ONE {
+            return None;
+        }
+        let q = (P - 1) >> TWO_ADICITY;
+        let mut m = TWO_ADICITY;
+        let mut c = Fp(GENERATOR).pow(q);
+        let mut t = self.pow(q);
+        let mut r = self.pow(q.div_ceil(2));
+        while t != Fp::ONE {
+            let mut i = 0;
+            let mut t2i = t;
+            while t2i != Fp::ONE {
+                t2i = t2i.square();
+                i += 1;
+            }
+            let b = c.pow(1 << (m - i - 1));
+            m = i;
+            c = b.square();
+            t *= c;
+            r *= b;
+        }
+        Some(r)
+    }
+
     /// A primitive 2^log_n-th root of unity.
     ///
     /// Panics if `log_n > TWO_ADICITY`.
@@ -325,6 +356,23 @@ mod tests {
         assert_eq!(Fp::from(i64::MIN), -Fp::new(1 << 63));
         assert_eq!(Fp::from(i64::MAX), Fp::new(i64::MAX as u64));
         assert_eq!(Fp::from(-5i64) + Fp::from(5i64), Fp::ZERO);
+    }
+
+    #[test]
+    fn sqrt_of_a_square_squares_back() {
+        for x in values(200) {
+            let sq = Fp::new(x).square();
+            let r = sq.sqrt().expect("a square has a root");
+            assert_eq!(r.square(), sq, "x = {x}");
+        }
+        assert_eq!(Fp::ZERO.sqrt(), Some(Fp::ZERO));
+    }
+
+    #[test]
+    fn sqrt_rejects_non_squares() {
+        assert_eq!(Fp::new(GENERATOR).sqrt(), None);
+        assert_eq!((Fp::new(GENERATOR) * Fp::new(4)).sqrt(), None);
+        assert_eq!((-Fp::ONE).sqrt().map(Fp::square), Some(-Fp::ONE));
     }
 
     #[test]

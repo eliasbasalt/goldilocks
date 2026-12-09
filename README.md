@@ -24,6 +24,8 @@ intt(&mut r);
 assert_eq!(r, [4, 13, 22, 15, 0, 0, 0, 0].map(Fp::new));
 ```
 
+`Fp` implements `Sum` and `Product` over owned and borrowed iterators, so an inner product is `a.iter().zip(&b).map(|(x, y)| *x * *y).sum::<Fp>()`.
+
 `cargo test` runs everything.
 
 MIT licensed.

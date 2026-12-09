@@ -8,6 +8,7 @@
 struct ReadmeDoctests;
 
 use std::fmt;
+use std::iter::{Product, Sum};
 use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 mod ntt;
@@ -167,6 +168,30 @@ impl MulAssign for Fp {
     }
 }
 
+impl Sum for Fp {
+    fn sum<I: Iterator<Item = Fp>>(iter: I) -> Fp {
+        iter.fold(Fp::ZERO, Add::add)
+    }
+}
+
+impl<'a> Sum<&'a Fp> for Fp {
+    fn sum<I: Iterator<Item = &'a Fp>>(iter: I) -> Fp {
+        iter.copied().sum()
+    }
+}
+
+impl Product for Fp {
+    fn product<I: Iterator<Item = Fp>>(iter: I) -> Fp {
+        iter.fold(Fp::ONE, Mul::mul)
+    }
+}
+
+impl<'a> Product<&'a Fp> for Fp {
+    fn product<I: Iterator<Item = &'a Fp>>(iter: I) -> Fp {
+        iter.copied().product()
+    }
+}
+
 impl From<u64> for Fp {
     fn from(x: u64) -> Fp {
         Fp::new(x)
@@ -222,6 +247,19 @@ mod tests {
         for x in [u128::MAX, u128::MAX - 1, 1u128 << 96, (1u128 << 96) - 1, p * p, p * (p - 1)] {
             assert_eq!(reduce128(x) as u128, x % p, "x = {x:#x}");
         }
+    }
+
+    #[test]
+    fn sum_and_product_match_u128_reference() {
+        let p = P as u128;
+        let xs: Vec<Fp> = values(100).into_iter().map(Fp::new).collect();
+        let sum = xs.iter().fold(0u128, |acc, x| (acc + x.value() as u128) % p);
+        let product = xs.iter().filter(|x| !x.is_zero()).fold(1u128, |acc, x| acc * x.value() as u128 % p);
+        assert_eq!(xs.iter().sum::<Fp>().value() as u128, sum);
+        assert_eq!(xs.iter().copied().sum::<Fp>().value() as u128, sum);
+        assert_eq!(xs.iter().filter(|x| !x.is_zero()).product::<Fp>().value() as u128, product);
+        assert_eq!(std::iter::empty::<Fp>().sum::<Fp>(), Fp::ZERO);
+        assert_eq!(std::iter::empty::<Fp>().product::<Fp>(), Fp::ONE);
     }
 
     #[test]

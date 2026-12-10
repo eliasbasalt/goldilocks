@@ -73,6 +73,7 @@ All of it lives on one type, `Fp`, a `Copy` wrapper around a `u64` that is alway
 | `ntt(&mut a)`, `intt(&mut a)` | In-place transforms, natural order in and out. Length must be a power of two. |
 | `coset_ntt(&mut a, s)`, `coset_intt(&mut a, s)` | The same over the coset `s·⟨w⟩`. The generator, 7, is the usual shift. |
 | `P`, `TWO_ADICITY` | The modulus and 32. |
+| `Fp2` | The quadratic extension F_p[x] / (x^2 - 7), about 2^128 elements, for drawing STARK challenges. `+ - *`, `inverse`, `norm`, `conjugate`, `pow`, and `From<Fp>`. |
 
 ## How the reduction works
 
@@ -106,7 +107,7 @@ Batch inversion is about 30 times cheaper per element than inverting one at a ti
 
 - **Not constant-time.** Addition, subtraction and reduction branch on carries, and `pow` branches on the exponent. Don't use it where an attacker can time operations on secret values.
 - Scalar code only: no SIMD, no Montgomery form, no threads.
-- Power-of-two NTT sizes only. There is no mixed-radix transform and no extension field.
+- Power-of-two NTT sizes only. There is no mixed-radix transform. The only extension field is the quadratic one, `Fp2`.
 
 ## Changelog and license
 

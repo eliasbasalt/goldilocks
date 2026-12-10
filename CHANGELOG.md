@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Fp2`, the quadratic extension F_p[x] / (x^2 - 7). A STARK over Goldilocks draws its challenges from an extension field, since 64 bits alone isn't enough soundness.
+
 ## 0.2.0
 
 ### Added

@@ -73,7 +73,7 @@ All of it lives on one type, `Fp`, a `Copy` wrapper around a `u64` that is alway
 | `ntt(&mut a)`, `intt(&mut a)` | In-place transforms, natural order in and out. Length must be a power of two. |
 | `coset_ntt(&mut a, s)`, `coset_intt(&mut a, s)` | The same over the coset `s·⟨w⟩`. The generator, 7, is the usual shift. |
 | `P`, `TWO_ADICITY` | The modulus and 32. |
-| `Fp2` | The quadratic extension F_p[x] / (x^2 - 7), about 2^128 elements, for drawing STARK challenges. `+ - *`, `inverse`, `norm`, `conjugate`, `pow`, and `From<Fp>`. |
+| `Fp2` | The quadratic extension F_p[x] / (x^2 - 7), about 2^128 elements, for drawing STARK challenges. `+ - *`, `inverse`, `norm`, `conjugate`, `pow`, and `From<Fp>`. `Fp2::evaluate(&coeffs, z)` opens a base-field polynomial at an extension point, the out-of-domain step of a STARK. |
 
 ## How the reduction works
 

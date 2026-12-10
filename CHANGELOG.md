@@ -5,6 +5,7 @@
 ### Added
 
 - `Fp2`, the quadratic extension F_p[x] / (x^2 - 7). A STARK over Goldilocks draws its challenges from an extension field, since 64 bits alone isn't enough soundness.
+- `Fp2::evaluate`, which evaluates a base-field polynomial at an extension point.
 
 ## 0.2.0
 

@@ -64,6 +64,18 @@ impl Fp2 {
     }
 }
 
+impl Fp2 {
+    /// Evaluates a base-field polynomial (coefficients lowest degree first) at an extension
+    /// point by Horner's rule. This is the out-of-domain step of a STARK: the verifier picks `z`
+    /// from the extension, and the prover opens every trace polynomial there.
+    pub fn evaluate(coeffs: &[Fp], z: Fp2) -> Fp2 {
+        coeffs.iter().rev().fold(Fp2::ZERO, |acc, &c| {
+            let t = acc * z;
+            Fp2 { a: t.a + c, b: t.b }
+        })
+    }
+}
+
 impl From<Fp> for Fp2 {
     fn from(a: Fp) -> Fp2 {
         Fp2 { a, b: Fp::ZERO }
@@ -183,6 +195,29 @@ mod tests {
     fn frobenius_is_the_p_th_power() {
         for z in sample(20) {
             assert_eq!(z.pow(P), z.conjugate());
+        }
+    }
+
+    #[test]
+    fn evaluate_matches_the_factored_polynomial() {
+        let (r, s) = (Fp::new(3), Fp::new(P - 11));
+        // (x - r)(x - s) = x^2 - (r + s)x + rs
+        let coeffs = [r * s, -(r + s), Fp::ONE];
+        for z in sample(20) {
+            let factored = (z - Fp2::from(r)) * (z - Fp2::from(s));
+            assert_eq!(Fp2::evaluate(&coeffs, z), factored);
+        }
+        assert_eq!(Fp2::evaluate(&coeffs, Fp2::from(r)), Fp2::ZERO);
+        assert_eq!(Fp2::evaluate(&[], Fp2::ONE), Fp2::ZERO);
+    }
+
+    #[test]
+    fn evaluate_on_the_base_field_agrees_with_fp() {
+        let coeffs = [5, 0, 7, 1, P - 2].map(Fp::new);
+        for x in [0, 1, 2, 12_345, P - 1] {
+            let x = Fp::new(x);
+            let direct = coeffs.iter().rev().fold(Fp::ZERO, |acc, &c| acc * x + c);
+            assert_eq!(Fp2::evaluate(&coeffs, Fp2::from(x)), Fp2::from(direct));
         }
     }
 

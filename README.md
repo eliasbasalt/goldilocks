@@ -72,6 +72,7 @@ All of it lives on one type, `Fp`, a `Copy` wrapper around a `u64` that is alway
 | `Fp::root_of_unity(k)` | A primitive 2^k-th root of unity, for k up to 32. |
 | `ntt(&mut a)`, `intt(&mut a)` | In-place transforms, natural order in and out. Length must be a power of two. |
 | `coset_ntt(&mut a, s)`, `coset_intt(&mut a, s)` | The same over the coset `s·⟨w⟩`. The generator, 7, is the usual shift. |
+| `bit_reverse_permute(&mut a)` | Reorders any slice by bit-reversed index, for committing to evaluations in the order FRI folds them. Applying it twice restores the original. |
 | `P`, `TWO_ADICITY` | The modulus and 32. |
 
 ## How the reduction works

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `bit_reverse_permute`, the NTT's bit-reversal step as a public function for any slice.
+
 ## 0.2.0
 
 ### Added

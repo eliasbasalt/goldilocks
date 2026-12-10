@@ -38,6 +38,25 @@ fn scale_by_powers(a: &mut [Fp], shift: Fp) {
     }
 }
 
+/// Swaps every element with the one at its bit-reversed index. `ntt` and `intt` take and return
+/// natural order; provers that commit to evaluations in bit-reversed order, as FRI does, so that
+/// the two points folded together sit next to each other, use this to get there.
+///
+/// Panics unless the length is a power of two.
+pub fn bit_reverse_permute<T>(a: &mut [T]) {
+    let n = a.len();
+    let bits = log2(n);
+    if bits == 0 {
+        return;
+    }
+    for i in 0..n {
+        let j = i.reverse_bits() >> (usize::BITS - bits);
+        if i < j {
+            a.swap(i, j);
+        }
+    }
+}
+
 fn log2(n: usize) -> u32 {
     assert!(n.is_power_of_two(), "NTT length {n} is not a power of two");
     n.trailing_zeros()
@@ -48,13 +67,7 @@ fn transform(a: &mut [Fp], w: Fp) {
     if n == 1 {
         return;
     }
-    let bits = n.trailing_zeros();
-    for i in 0..n {
-        let j = i.reverse_bits() >> (usize::BITS - bits);
-        if i < j {
-            a.swap(i, j);
-        }
-    }
+    bit_reverse_permute(a);
 
     // w^0 .. w^(n/2 - 1), computed once. The stage with blocks of length `len` uses every
     // (n / len)-th entry, so no stage recomputes its twiddles per block.
@@ -148,6 +161,18 @@ mod tests {
             coset_intt(&mut a, shift);
             assert_eq!(a, coeffs, "n = {n}");
         }
+    }
+
+    #[test]
+    fn bit_reverse_permute_matches_reversed_indices_and_undoes_itself() {
+        let mut a: Vec<usize> = (0..16).collect();
+        bit_reverse_permute(&mut a);
+        assert_eq!(a, [0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15]);
+        bit_reverse_permute(&mut a);
+        assert_eq!(a, (0..16).collect::<Vec<_>>());
+        let mut one = [42];
+        bit_reverse_permute(&mut one);
+        assert_eq!(one, [42]);
     }
 
     #[test]

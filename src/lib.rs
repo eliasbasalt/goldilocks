@@ -375,6 +375,41 @@ mod tests {
         assert_eq!((-Fp::ONE).sqrt().map(Fp::square), Some(-Fp::ONE));
     }
 
+    fn vectors_json() -> String {
+        let list = |xs: &[Fp]| xs.iter().map(|x| x.value().to_string()).collect::<Vec<_>>().join(", ");
+        let samples = [0u64, 1, 2, 7, 12_345_678_901, P - 1, P - 2, u64::MAX - P];
+        let mut out = String::from("{\n");
+        out += &format!("  \"p\": {P},\n");
+        let roots: Vec<Fp> = (0..=TWO_ADICITY).map(Fp::root_of_unity).collect();
+        out += &format!("  \"roots_of_unity\": [{}],\n", list(&roots));
+        out += "  \"products\": [\n";
+        for (k, w) in samples.windows(2).enumerate() {
+            let (a, b) = (Fp::new(w[0]), Fp::new(w[1]));
+            let comma = if k + 2 < samples.len() { "," } else { "" };
+            out += &format!("    [{}, {}, {}]{comma}\n", a.value(), b.value(), (a * b).value());
+        }
+        out += "  ],\n";
+        let invertible: Vec<Fp> = samples.iter().map(|&x| Fp::new(x)).filter(|x| !x.is_zero()).collect();
+        let inverses: Vec<Fp> = invertible.iter().map(|x| x.inverse().unwrap()).collect();
+        out += &format!("  \"inverses\": [[{}], [{}]],\n", list(&invertible), list(&inverses));
+        let coeffs: Vec<Fp> = (1..=8u64).map(Fp::new).collect();
+        let mut evals = coeffs.clone();
+        ntt(&mut evals);
+        out += &format!("  \"ntt\": [[{}], [{}]]\n", list(&coeffs), list(&evals));
+        out + "}\n"
+    }
+
+    #[test]
+    fn test_vectors_file_matches_the_implementation() {
+        let expected = vectors_json();
+        let file = include_str!("../test-vectors.json").replace("\r\n", "\n");
+        if std::env::var_os("WRITE_VECTORS").is_some() {
+            std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/test-vectors.json"), &expected).unwrap();
+            return;
+        }
+        assert_eq!(file, expected, "regenerate with WRITE_VECTORS=1 cargo test");
+    }
+
     #[test]
     fn inverse() {
         assert_eq!(Fp::ZERO.inverse(), None);

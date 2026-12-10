@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `test-vectors.json`, known answers for roots of unity, products, inverses and an NTT. A unit test keeps it in sync, and `scripts/check_vectors.py` recomputes it with plain Python integers in CI.
+
 ## 0.2.0
 
 ### Added

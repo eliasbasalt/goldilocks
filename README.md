@@ -86,6 +86,12 @@ That's one subtraction, one 32-by-32-bit multiply and one addition, each followe
 
 The NTT is iterative radix-2 Cooley-Tukey: a bit-reversal permutation, then log2(n) butterfly passes. The twiddle factors are computed once per transform and read at a stride by each pass. `intt` runs the same transform with the inverse root and scales by 1/n.
 
+## Test vectors
+
+[`test-vectors.json`](test-vectors.json) holds known answers for checking another implementation: p, the primitive 2^k-th root of unity for every k from 0 to 32, sample products and inverses including the edge values p - 1 and p - 2, and an 8-point NTT.
+
+A unit test regenerates the file and fails if it drifts. [`scripts/check_vectors.py`](scripts/check_vectors.py) recomputes every value with Python's arbitrary-precision integers, including a naive DFT for the NTT, and CI runs it. That check shares nothing with the Rust code.
+
 ## Performance
 
 Release build, one thread, on a 6-core Zen 2 desktop CPU. Reproduce with `cargo run --release --example bench`.

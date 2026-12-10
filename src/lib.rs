@@ -62,11 +62,28 @@ impl Fp {
 
     /// Fermat inversion. `None` for zero.
     pub fn inverse(self) -> Option<Fp> {
-        if self.is_zero() {
-            None
-        } else {
-            Some(self.pow(P - 2))
-        }
+        if self.is_zero() { None } else { Some(self.pow_p_minus_2()) }
+    }
+
+    /// x^(p-2) by a fixed addition chain: 64 squarings and 9 multiplications, against about 63
+    /// and 63 for square-and-multiply, since p - 2 = 0xffff_fffe_ffff_ffff is almost all ones.
+    /// Each `e_k` below is x^(2^k - 1), and e_(a+b) = e_a^(2^b) * e_b.
+    fn pow_p_minus_2(self) -> Fp {
+        let e1 = self;
+        let e2 = e1.square() * e1;
+        let e3 = e2.square() * e1;
+        let e6 = e3.exp_power_of_2(3) * e3;
+        let e12 = e6.exp_power_of_2(6) * e6;
+        let e15 = e12.exp_power_of_2(3) * e3;
+        let e16 = e15.square() * e1;
+        let e31 = e16.exp_power_of_2(15) * e15;
+        let e32 = e31.square() * e1;
+        // p - 2 = (2^31 - 1) * 2^33 + (2^32 - 1)
+        e31.exp_power_of_2(33) * e32
+    }
+
+    fn exp_power_of_2(self, k: u32) -> Fp {
+        (0..k).fold(self, |x, _| x.square())
     }
 
     /// Inverts every element with one field inversion and 3(n - 1) multiplications
@@ -373,6 +390,14 @@ mod tests {
         assert_eq!(Fp::new(GENERATOR).sqrt(), None);
         assert_eq!((Fp::new(GENERATOR) * Fp::new(4)).sqrt(), None);
         assert_eq!((-Fp::ONE).sqrt().map(Fp::square), Some(-Fp::ONE));
+    }
+
+    #[test]
+    fn addition_chain_matches_square_and_multiply() {
+        for x in values(300) {
+            let a = Fp::new(x);
+            assert_eq!(a.pow_p_minus_2(), a.pow(P - 2), "x = {x}");
+        }
     }
 
     #[test]

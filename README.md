@@ -93,14 +93,14 @@ Release build, one thread, on a 6-core Zen 2 desktop CPU. Reproduce with `cargo 
 | Operation | Time |
 | --- | ---: |
 | multiply | 3 to 4 ns |
-| `inverse` | 290 ns |
+| `inverse` | 240 ns |
 | `batch_inverse`, per element | 9 ns |
 | `sqrt` | 1.8 µs |
 | `ntt`, 2^12 points | 0.11 ms |
 | `ntt`, 2^16 points | 2.4 ms |
 | `ntt`, 2^20 points | 64 ms |
 
-Batch inversion is about 30 times cheaper per element than inverting one at a time, which is why provers use it for every column of denominators.
+Batch inversion is more than 25 times cheaper per element than inverting one at a time, which is why provers use it for every column of denominators.
 
 ## Limits
 

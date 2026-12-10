@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `inverse` uses a fixed addition chain for x^(p-2), 73 multiplications instead of about 126, and is about 17% faster in the benchmark.
+
 ## 0.2.0
 
 ### Added

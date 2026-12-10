@@ -108,6 +108,8 @@ Batch inversion is about 30 times cheaper per element than inverting one at a ti
 - Scalar code only: no SIMD, no Montgomery form, no threads.
 - Power-of-two NTT sizes only. There is no mixed-radix transform and no extension field.
 
+See [SECURITY.md](SECURITY.md) for what the crate does and doesn't guarantee, and how to report a problem privately.
+
 ## Changelog and license
 
 See [CHANGELOG.md](CHANGELOG.md). MIT licensed.

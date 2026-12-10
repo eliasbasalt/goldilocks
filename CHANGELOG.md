@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The crate is `no_std` and needs only `alloc`. It builds for embedded targets and zkVM guests, and CI checks a `thumbv7em-none-eabi` build.
+
 ## 0.2.0
 
 ### Added

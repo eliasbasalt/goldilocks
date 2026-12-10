@@ -15,4 +15,8 @@ jobs:
       - run: cargo build --locked
       - run: cargo test --locked
       - run: cargo clippy --locked --all-targets -- -D warnings
+      - name: builds without std
+        run: |
+          rustup target add thumbv7em-none-eabi
+          cargo build --locked --target thumbv7em-none-eabi
       - run: cargo run --locked --release --example lde

@@ -1,15 +1,23 @@
 //! Arithmetic over the Goldilocks prime field, p = 2^64 - 2^32 + 1, plus a radix-2 NTT.
 //!
 //! Elements are always kept in canonical form (< p), so `==` and `Hash` work on the raw value.
+//!
+//! `no_std`: the crate needs only `core` and `alloc`, so it builds for embedded targets and zkVM
+//! guests. `alloc` is used for the NTT's twiddle table and `batch_inverse`'s output.
+
+#![cfg_attr(not(test), no_std)]
+
+extern crate alloc;
 
 // Runs the README's code blocks as doctests, so the example there can't drift from the API.
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
 
-use std::fmt;
-use std::iter::{Product, Sum};
-use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
+use alloc::vec::Vec;
+use core::fmt;
+use core::iter::{Product, Sum};
+use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 mod ntt;
 pub use ntt::{coset_intt, coset_ntt, intt, ntt};

@@ -8,6 +8,6 @@ description = "Goldilocks field arithmetic, NTTs and coset NTTs for STARK prover
 repository = "https://github.com/eliasbasalt/goldilocks"
 readme = "README.md"
 keywords = ["goldilocks", "finite-field", "ntt", "stark", "zero-knowledge"]
-categories = ["cryptography", "mathematics"]
+categories = ["cryptography", "mathematics", "no-std"]
 
 [dependencies]

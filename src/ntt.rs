@@ -1,3 +1,5 @@
+use alloc::vec::Vec;
+
 use crate::Fp;
 
 /// In-place forward NTT: evaluates the polynomial with coefficients `a` at the powers of a

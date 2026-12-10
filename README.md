@@ -36,7 +36,7 @@ Nothing is on crates.io yet. Depend on the repository:
 goldilocks = { git = "https://github.com/eliasbasalt/goldilocks" }
 ```
 
-Requires Rust 1.85 or later.
+Requires Rust 1.85 or later. The crate is `no_std` and needs only `alloc`, so it also builds for embedded targets and zkVM guests; CI builds it for `thumbv7em-none-eabi`.
 
 ## Example: low-degree extension
 

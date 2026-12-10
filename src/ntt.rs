@@ -38,6 +38,38 @@ fn scale_by_powers(a: &mut [Fp], shift: Fp) {
     }
 }
 
+/// Divides evaluations on the coset `shift·⟨w⟩` (natural order, size `evals.len()`) by the
+/// vanishing polynomial of the trace domain, Z(x) = x^n - 1, in place. This is the quotient step
+/// of a STARK: a constraint that holds on every trace row is divisible by Z, and the prover
+/// commits to the quotient.
+///
+/// Z only takes `evals.len() / n` distinct values on the coset, because x^n repeats with that
+/// period, so this costs that many inversions rather than one per point.
+///
+/// Panics unless `n` and `evals.len()` are powers of two with `n < evals.len()`, or if
+/// `shift^n = 1`, which would put the coset on top of the trace domain where Z is zero.
+pub fn divide_by_vanishing(evals: &mut [Fp], n: usize, shift: Fp) {
+    let m = evals.len();
+    assert!(
+        n.is_power_of_two() && m.is_power_of_two() && n < m,
+        "need power-of-two sizes with n < evals.len(), got n = {n}, len = {m}"
+    );
+    let period = m / n;
+    // At x = shift·w^i, x^n = shift^n · (w^n)^i, and w^n has order `period`.
+    let w_n = Fp::root_of_unity(m.trailing_zeros()).pow(n as u64);
+    let shift_n = shift.pow(n as u64);
+    let mut z = Vec::with_capacity(period);
+    let mut x_n = shift_n;
+    for _ in 0..period {
+        z.push(x_n - Fp::ONE);
+        x_n *= w_n;
+    }
+    let z_inv = Fp::batch_inverse(&z).expect("the coset must not meet the trace domain");
+    for (i, e) in evals.iter_mut().enumerate() {
+        *e *= z_inv[i % period];
+    }
+}
+
 fn log2(n: usize) -> u32 {
     assert!(n.is_power_of_two(), "NTT length {n} is not a power of two");
     n.trailing_zeros()
@@ -128,6 +160,35 @@ mod tests {
         let mut c: Vec<Fp> = a.iter().zip(&b).map(|(x, y)| *x * *y).collect();
         intt(&mut c);
         assert_eq!(c, [4, 13, 22, 15, 0, 0, 0, 0].map(Fp::new));
+    }
+
+    #[test]
+    fn divide_by_vanishing_recovers_the_quotient() {
+        let shift = Fp::new(7);
+        for (log_n, log_blowup) in [(1, 1), (3, 2), (4, 3)] {
+            let (n, m) = (1usize << log_n, 1usize << (log_n + log_blowup));
+            let q = sample(m - n);
+            // p = q · (x^n - 1)
+            let mut p = vec![Fp::ZERO; m];
+            for (i, &c) in q.iter().enumerate() {
+                p[i] -= c;
+                p[i + n] += c;
+            }
+            let mut quotient = p;
+            coset_ntt(&mut quotient, shift);
+            divide_by_vanishing(&mut quotient, n, shift);
+            let mut expected = q.clone();
+            expected.resize(m, Fp::ZERO);
+            coset_ntt(&mut expected, shift);
+            assert_eq!(quotient, expected, "n = {n}, len = {m}");
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "must not meet the trace domain")]
+    fn divide_by_vanishing_rejects_a_shift_on_the_trace_domain() {
+        let mut evals = sample(8);
+        divide_by_vanishing(&mut evals, 4, Fp::ONE);
     }
 
     #[test]

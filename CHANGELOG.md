@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `divide_by_vanishing`, the STARK quotient step on a coset, with one inversion per distinct value of x^n - 1 instead of one per point.
+
 ## 0.2.0
 
 ### Added

@@ -72,6 +72,7 @@ All of it lives on one type, `Fp`, a `Copy` wrapper around a `u64` that is alway
 | `Fp::root_of_unity(k)` | A primitive 2^k-th root of unity, for k up to 32. |
 | `ntt(&mut a)`, `intt(&mut a)` | In-place transforms, natural order in and out. Length must be a power of two. |
 | `coset_ntt(&mut a, s)`, `coset_intt(&mut a, s)` | The same over the coset `s·⟨w⟩`. The generator, 7, is the usual shift. |
+| `divide_by_vanishing(&mut evals, n, s)` | The quotient step: divides coset evaluations by x^n - 1 in place. That polynomial takes only `len / n` distinct values on the coset, so it costs one batched inversion of that many values. |
 | `P`, `TWO_ADICITY` | The modulus and 32. |
 
 ## How the reduction works

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `fri_fold`, one round of FRI folding over a coset, with the per-point inversions batched into one.
+
 ## 0.2.0
 
 ### Added

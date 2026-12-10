@@ -11,7 +11,9 @@ use std::fmt;
 use std::iter::{Product, Sum};
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
+mod fri;
 mod ntt;
+pub use fri::fri_fold;
 pub use ntt::{coset_intt, coset_ntt, intt, ntt};
 
 pub const P: u64 = 0xffff_ffff_0000_0001;
@@ -269,6 +271,11 @@ impl fmt::Display for Fp {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.0)
     }
+}
+
+#[cfg(test)]
+pub(crate) fn evaluate_for_tests(coeffs: &[Fp], x: Fp) -> Fp {
+    coeffs.iter().rev().fold(Fp::ZERO, |acc, &c| acc * x + c)
 }
 
 #[cfg(test)]

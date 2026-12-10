@@ -72,6 +72,7 @@ All of it lives on one type, `Fp`, a `Copy` wrapper around a `u64` that is alway
 | `Fp::root_of_unity(k)` | A primitive 2^k-th root of unity, for k up to 32. |
 | `ntt(&mut a)`, `intt(&mut a)` | In-place transforms, natural order in and out. Length must be a power of two. |
 | `coset_ntt(&mut a, s)`, `coset_intt(&mut a, s)` | The same over the coset `s·⟨w⟩`. The generator, 7, is the usual shift. |
+| `fri_fold(&evals, s, beta)` | One FRI round: from f on the coset `s·⟨w⟩` to `f_even + beta·f_odd` on `s²·⟨w²⟩`, half the size and half the degree. All the 1/(2x) factors share one inversion. |
 | `P`, `TWO_ADICITY` | The modulus and 32. |
 
 ## How the reduction works

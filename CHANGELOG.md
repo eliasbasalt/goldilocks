@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Dependabot checks the CI actions weekly and opens a PR when there is an update. The crate itself has no dependencies to watch.
+
 ## 0.2.0
 
 ### Added

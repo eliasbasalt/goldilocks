@@ -63,6 +63,7 @@ All of it lives on one type, `Fp`, a `Copy` wrapper around a `u64` that is alway
 | `From<u128>` | Reduce a 128-bit value, so a sum of many `u64` products can be reduced once at the end. |
 | `From<i64>` | Negative values map to their additive inverse: `Fp::from(-1i64) == -Fp::ONE`. |
 | `value()` | The canonical `u64`. |
+| `Display`, `FromStr` | Decimal text. Parsing rejects values at or above p with `ParseFpError::OutOfRange` instead of reducing them. |
 | `+ - * /`, unary `-`, `+= -= *= /=` | Field operations. Division panics on zero, the same as integer division. |
 | `Sum`, `Product` | Over owned and borrowed iterators: `a.iter().zip(&b).map(\|(x, y)\| *x * *y).sum::<Fp>()`. |
 | `square()`, `pow(e)` | Squaring and square-and-multiply exponentiation. |

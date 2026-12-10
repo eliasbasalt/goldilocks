@@ -265,6 +265,35 @@ impl fmt::Debug for Fp {
     }
 }
 
+/// Why a string didn't parse as an [`Fp`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ParseFpError {
+    /// Not a decimal `u64`.
+    NotANumber,
+    /// A number at or above p. Parsing never reduces, so each element has one spelling.
+    OutOfRange,
+}
+
+impl fmt::Display for ParseFpError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ParseFpError::NotANumber => write!(f, "not a decimal number below 2^64"),
+            ParseFpError::OutOfRange => write!(f, "value is not below the Goldilocks modulus"),
+        }
+    }
+}
+
+impl std::error::Error for ParseFpError {}
+
+/// Parses the decimal form that `Display` prints, rejecting values at or above p.
+impl std::str::FromStr for Fp {
+    type Err = ParseFpError;
+    fn from_str(s: &str) -> Result<Fp, ParseFpError> {
+        let x: u64 = s.parse().map_err(|_| ParseFpError::NotANumber)?;
+        if x < P { Ok(Fp(x)) } else { Err(ParseFpError::OutOfRange) }
+    }
+}
+
 impl fmt::Display for Fp {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.0)
@@ -373,6 +402,19 @@ mod tests {
         assert_eq!(Fp::new(GENERATOR).sqrt(), None);
         assert_eq!((Fp::new(GENERATOR) * Fp::new(4)).sqrt(), None);
         assert_eq!((-Fp::ONE).sqrt().map(Fp::square), Some(-Fp::ONE));
+    }
+
+    #[test]
+    fn parses_what_display_prints() {
+        for x in values(100) {
+            let a = Fp::new(x);
+            assert_eq!(a.to_string().parse::<Fp>(), Ok(a));
+        }
+        assert_eq!((P - 1).to_string().parse::<Fp>(), Ok(-Fp::ONE));
+        assert_eq!(P.to_string().parse::<Fp>(), Err(ParseFpError::OutOfRange));
+        assert_eq!("-1".parse::<Fp>(), Err(ParseFpError::NotANumber));
+        assert_eq!("0x10".parse::<Fp>(), Err(ParseFpError::NotANumber));
+        assert_eq!("18446744073709551616".parse::<Fp>(), Err(ParseFpError::NotANumber));
     }
 
     #[test]

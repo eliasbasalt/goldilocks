@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `FromStr` for `Fp`, the inverse of `Display`. Values at or above p are rejected with `ParseFpError::OutOfRange`.
+
 ## 0.2.0
 
 ### Added

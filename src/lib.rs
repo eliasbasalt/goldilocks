@@ -303,6 +303,30 @@ mod tests {
     }
 
     #[test]
+    fn random_operands_match_u128_reference() {
+        let p = P as u128;
+        let mut s = 0x2545_f491_4f6c_dd1du64;
+        let mut next = || {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            s
+        };
+        for _ in 0..200_000 {
+            let (x, y) = (next(), next());
+            let wide = (x as u128) << 64 | y as u128;
+            assert_eq!(reduce128(wide) as u128, wide % p, "reduce128({wide:#x})");
+
+            let (a, b) = (Fp::new(x), Fp::new(y));
+            let (ra, rb) = (x as u128 % p, y as u128 % p);
+            assert_eq!((a + b).value() as u128, (ra + rb) % p);
+            assert_eq!((a - b).value() as u128, (ra + p - rb) % p);
+            assert_eq!((a * b).value() as u128, ra * rb % p);
+            assert_eq!((-a).value() as u128, (p - ra) % p);
+        }
+    }
+
+    #[test]
     fn reduce128_handles_the_extremes() {
         let p = P as u128;
         for x in [u128::MAX, u128::MAX - 1, 1u128 << 96, (1u128 << 96) - 1, p * p, p * (p - 1)] {

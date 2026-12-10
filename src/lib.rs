@@ -2,6 +2,8 @@
 //!
 //! Elements are always kept in canonical form (< p), so `==` and `Hash` work on the raw value.
 
+#![warn(missing_docs)]
+
 // Runs the README's code blocks as doctests, so the example there can't drift from the API.
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]
@@ -14,6 +16,7 @@ use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssi
 mod ntt;
 pub use ntt::{coset_intt, coset_ntt, intt, ntt};
 
+/// The Goldilocks prime, p = 2^64 - 2^32 + 1.
 pub const P: u64 = 0xffff_ffff_0000_0001;
 
 /// 2^64 mod p, which is also 2^32 - 1.
@@ -22,31 +25,42 @@ const EPSILON: u64 = 0xffff_ffff;
 /// 7 generates the multiplicative group, whose order p - 1 = 2^32 * 3 * 5 * 17 * 257 * 65537.
 const GENERATOR: u64 = 7;
 
+/// The largest k with 2^k dividing p - 1, so the largest power-of-two NTT is 2^32 points.
 pub const TWO_ADICITY: u32 = 32;
 
+/// An element of the Goldilocks field, stored in canonical form so `==` and `Hash` compare
+/// values directly.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default, PartialOrd, Ord)]
 pub struct Fp(u64);
 
 impl Fp {
+    /// The additive identity.
     pub const ZERO: Fp = Fp(0);
+    /// The multiplicative identity.
     pub const ONE: Fp = Fp(1);
 
+    /// Reduces any `u64` into the field. Values at or above p wrap, so `new(p + 1) == new(1)`.
     pub const fn new(x: u64) -> Fp {
         Fp(if x >= P { x - P } else { x })
     }
 
+    /// The canonical representative, always below p.
     pub const fn value(self) -> u64 {
         self.0
     }
 
+    /// `true` for the additive identity.
     pub fn is_zero(self) -> bool {
         self.0 == 0
     }
 
+    /// `self * self`.
     pub fn square(self) -> Fp {
         self * self
     }
 
+    /// `self` raised to `exp` by square-and-multiply. Not constant-time: the work depends on the
+    /// bits of `exp`.
     pub fn pow(self, mut exp: u64) -> Fp {
         let mut base = self;
         let mut acc = Fp::ONE;

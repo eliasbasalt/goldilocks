@@ -8,7 +8,7 @@
 
 use std::time::Instant;
 
-use goldilocks::{Fp, coset_ntt, intt};
+use goldilocks::{Fp, intt, low_degree_extend};
 
 const LOG_ROWS: u32 = 16;
 const BLOWUP: usize = 8;
@@ -21,14 +21,14 @@ fn main() {
         trace.push(next);
     }
 
+    let shift = Fp::new(7);
     let start = Instant::now();
+    let lde = low_degree_extend(&trace, BLOWUP, shift);
+    let elapsed = start.elapsed();
+
+    // Interpolate separately, only to have something to check the extension against.
     let mut coeffs = trace.clone();
     intt(&mut coeffs);
-    let mut lde = coeffs.clone();
-    lde.resize(rows * BLOWUP, Fp::ZERO);
-    let shift = Fp::new(7);
-    coset_ntt(&mut lde, shift);
-    let elapsed = start.elapsed();
 
     // Spot-check a few extended points against direct evaluation of the polynomial.
     let w = Fp::root_of_unity(LOG_ROWS + BLOWUP.trailing_zeros());

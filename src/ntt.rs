@@ -38,6 +38,20 @@ fn scale_by_powers(a: &mut [Fp], shift: Fp) {
     }
 }
 
+/// Low-degree extension: takes the evaluations of a polynomial of degree below `n` on the
+/// order-`n` subgroup and returns its evaluations on the coset `shift * <w>` of order
+/// `n * blowup`. This is what a STARK prover does to each trace column before committing to it.
+///
+/// Panics unless `evals.len()` and `blowup` are powers of two whose product is at most 2^32.
+pub fn low_degree_extend(evals: &[Fp], blowup: usize, shift: Fp) -> Vec<Fp> {
+    assert!(blowup.is_power_of_two(), "blowup {blowup} is not a power of two");
+    let mut coeffs = evals.to_vec();
+    intt(&mut coeffs);
+    coeffs.resize(evals.len() * blowup, Fp::ZERO);
+    coset_ntt(&mut coeffs, shift);
+    coeffs
+}
+
 fn log2(n: usize) -> u32 {
     assert!(n.is_power_of_two(), "NTT length {n} is not a power of two");
     n.trailing_zeros()
@@ -148,6 +162,30 @@ mod tests {
             coset_intt(&mut a, shift);
             assert_eq!(a, coeffs, "n = {n}");
         }
+    }
+
+    #[test]
+    fn low_degree_extend_matches_direct_evaluation() {
+        let shift = Fp::new(7);
+        for (n, blowup) in [(1, 1), (4, 2), (16, 8)] {
+            let coeffs = sample(n);
+            let mut evals = coeffs.clone();
+            ntt(&mut evals);
+            let lde = low_degree_extend(&evals, blowup, shift);
+            assert_eq!(lde.len(), n * blowup);
+            let w = Fp::root_of_unity((n * blowup).trailing_zeros());
+            for (i, &y) in lde.iter().enumerate() {
+                let x = shift * w.pow(i as u64);
+                let direct = coeffs.iter().rev().fold(Fp::ZERO, |acc, &c| acc * x + c);
+                assert_eq!(y, direct, "n = {n}, blowup = {blowup}, i = {i}");
+            }
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "blowup 3 is not a power of two")]
+    fn low_degree_extend_rejects_odd_blowup() {
+        low_degree_extend(&sample(4), 3, Fp::new(7));
     }
 
     #[test]

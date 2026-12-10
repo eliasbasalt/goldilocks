@@ -40,7 +40,7 @@ Requires Rust 1.85 or later.
 
 ## Example: low-degree extension
 
-[`examples/lde.rs`](examples/lde.rs) runs the step every STARK prover applies to each trace column before committing to it. It takes a Fibonacci trace of 2^16 rows, interpolates it with `intt`, and evaluates the polynomial on a coset eight times larger with `coset_ntt`. The coset keeps the extended domain disjoint from the trace domain, which the later quotient step depends on. It then checks extended points against direct evaluation of the polynomial.
+[`examples/lde.rs`](examples/lde.rs) runs the step every STARK prover applies to each trace column before committing to it. It takes a Fibonacci trace of 2^16 rows and calls `low_degree_extend`, which interpolates it with `intt` and evaluates the polynomial on a coset eight times larger with `coset_ntt`. The coset keeps the extended domain disjoint from the trace domain, which the later quotient step depends on. It then checks extended points against direct evaluation of the polynomial.
 
 ```text
 $ cargo run --release --example lde
@@ -72,6 +72,7 @@ All of it lives on one type, `Fp`, a `Copy` wrapper around a `u64` that is alway
 | `Fp::root_of_unity(k)` | A primitive 2^k-th root of unity, for k up to 32. |
 | `ntt(&mut a)`, `intt(&mut a)` | In-place transforms, natural order in and out. Length must be a power of two. |
 | `coset_ntt(&mut a, s)`, `coset_intt(&mut a, s)` | The same over the coset `s·⟨w⟩`. The generator, 7, is the usual shift. |
+| `low_degree_extend(&evals, blowup, s)` | Evaluations on the subgroup in, evaluations on the coset `s·⟨w⟩` of `blowup` times the size out. One `intt` and one `coset_ntt`. |
 | `P`, `TWO_ADICITY` | The modulus and 32. |
 
 ## How the reduction works

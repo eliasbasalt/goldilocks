@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `low_degree_extend(&evals, blowup, shift)`, the interpolate-and-extend step as one call. The LDE example uses it.
+
 ## 0.2.0
 
 ### Added

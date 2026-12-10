@@ -26,7 +26,7 @@ fn main() {
     intt(&mut coeffs);
     let mut lde = coeffs.clone();
     lde.resize(rows * BLOWUP, Fp::ZERO);
-    let shift = Fp::new(7);
+    let shift = Fp::GENERATOR;
     coset_ntt(&mut lde, shift);
     let elapsed = start.elapsed();
 

@@ -71,8 +71,8 @@ All of it lives on one type, `Fp`, a `Copy` wrapper around a `u64` that is alway
 | `sqrt()` | A square root by Tonelli-Shanks, or `None` for a non-square. |
 | `Fp::root_of_unity(k)` | A primitive 2^k-th root of unity, for k up to 32. |
 | `ntt(&mut a)`, `intt(&mut a)` | In-place transforms, natural order in and out. Length must be a power of two. |
-| `coset_ntt(&mut a, s)`, `coset_intt(&mut a, s)` | The same over the coset `s·⟨w⟩`. The generator, 7, is the usual shift. |
-| `P`, `TWO_ADICITY` | The modulus and 32. |
+| `coset_ntt(&mut a, s)`, `coset_intt(&mut a, s)` | The same over the coset `s·⟨w⟩`. `Fp::GENERATOR`, which is 7, is the usual shift. |
+| `P`, `TWO_ADICITY`, `Fp::GENERATOR` | The modulus, 32, and 7, a generator of the multiplicative group. |
 
 ## How the reduction works
 

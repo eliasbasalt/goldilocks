@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Fp::GENERATOR`, the multiplicative generator 7, for use as a coset shift instead of a bare `Fp::new(7)`.
+
 ## 0.2.0
 
 ### Added

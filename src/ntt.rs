@@ -132,7 +132,7 @@ mod tests {
 
     #[test]
     fn coset_ntt_evaluates_on_the_shifted_domain() {
-        let shift = Fp::new(7);
+        let shift = Fp::GENERATOR;
         for n in [1, 2, 8, 32] {
             let coeffs = sample(n);
             let w = Fp::root_of_unity(n.trailing_zeros());

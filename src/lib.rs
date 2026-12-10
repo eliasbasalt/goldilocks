@@ -30,6 +30,10 @@ pub struct Fp(u64);
 impl Fp {
     pub const ZERO: Fp = Fp(0);
     pub const ONE: Fp = Fp(1);
+    /// 7, a generator of the multiplicative group. It's the usual coset shift for
+    /// [`coset_ntt`]: a generator lies outside every proper subgroup, so the coset it shifts to
+    /// never meets the subgroup itself.
+    pub const GENERATOR: Fp = Fp(GENERATOR);
 
     pub const fn new(x: u64) -> Fp {
         Fp(if x >= P { x - P } else { x })
@@ -373,6 +377,15 @@ mod tests {
         assert_eq!(Fp::new(GENERATOR).sqrt(), None);
         assert_eq!((Fp::new(GENERATOR) * Fp::new(4)).sqrt(), None);
         assert_eq!((-Fp::ONE).sqrt().map(Fp::square), Some(-Fp::ONE));
+    }
+
+    #[test]
+    fn generator_has_full_order() {
+        let g = Fp::GENERATOR;
+        assert_eq!(g.pow(P - 1), Fp::ONE);
+        for q in [2, 3, 5, 17, 257, 65537] {
+            assert_ne!(g.pow((P - 1) / q), Fp::ONE, "q = {q}");
+        }
     }
 
     #[test]
